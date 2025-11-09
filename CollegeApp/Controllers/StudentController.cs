@@ -13,17 +13,24 @@ namespace CollegeApp.Controllers
         // GET: api/<CollegeAppController>
         [HttpGet]
         [Route("All", Name = "GetAllStudent")]
-        public ActionResult<IEnumerable<Student>> GetStudents()
+        public ActionResult<IEnumerable<StudentDTO>> GetStudents()
         {
-            return Ok(CollegeRepository.Students);
+            var students = CollegeRepository.Students.Select(s => new StudentDTO()
+            {
+                Id = s.Id,
+                StudentName = s.StudentName,
+                Email = s.Email,
+                Address = s.Address
+            });
+            return Ok(students);
         }
 
         // GET api/<CollegeAppController>/5
-        [HttpGet("{id:int}")]
+        [HttpGet("{id:int}", Name = "GetStudentById")]
         [ProducesResponseType(200)]
         [ProducesResponseType(400)]
         [ProducesResponseType(404)]
-        public ActionResult<Student> GetStudent(int id)
+        public ActionResult<StudentDTO> GetStudent(int id)
         {
             if(id <= 0)
                 return BadRequest();
@@ -32,7 +39,15 @@ namespace CollegeApp.Controllers
             if (student == null)
                 return NotFound($"Student with Id: {id} not found!");
 
-            return Ok(student);
+            var studentDTO = new StudentDTO()
+            {
+                Id = student.Id,
+                StudentName = student.StudentName,
+                Email = student.Email,
+                Address = student.Address
+            };
+
+            return Ok(studentDTO);
         }
 
         // GET api/<CollegeAppController>/5
@@ -40,7 +55,7 @@ namespace CollegeApp.Controllers
         [ProducesResponseType(200)]
         [ProducesResponseType(400)]
         [ProducesResponseType(404)]
-        public ActionResult<Student> GetStudent(string name)
+        public ActionResult<StudentDTO> GetStudent(string name)
         {
             if(name == null || String.IsNullOrEmpty(name))
                 return BadRequest();
@@ -48,13 +63,40 @@ namespace CollegeApp.Controllers
             if (student == null)
                 return NotFound($"Student with name '{name}' not found!");
 
-            return Ok(student);
+            var studentDTO = new StudentDTO()
+            {
+                Id = student.Id,
+                StudentName = student.StudentName,
+                Email = student.Email,
+                Address = student.Address
+            };
+
+            return Ok(studentDTO);
         }
 
         // POST api/<CollegeAppController>
-        [HttpPost]
-        public void AddStudent([FromBody] string value)
+        [HttpPost("create")]
+        [ProducesResponseType(StatusCodes.Status201Created)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
+        public ActionResult<StudentDTO> AddStudent([FromBody] StudentDTO model)
         {
+            if(model== null) return BadRequest();
+            //if(!ModelState.IsValid)
+            //    return BadRequest(ModelState);
+
+            int newId = CollegeRepository.Students.LastOrDefault().Id + 1;
+            var student = new Student()
+            {
+                Id = newId,
+                StudentName = model.StudentName,
+                Email = model.Email,
+                Address = model.Address
+            };
+
+            CollegeRepository.Students.Add(student);
+            model.Id = newId;
+            return CreatedAtRoute("GetStudentById", new { Id = model.Id }, model);
         }
 
         // PUT api/<CollegeAppController>/5
@@ -65,13 +107,13 @@ namespace CollegeApp.Controllers
 
         // DELETE api/<CollegeAppController>/5
         [HttpDelete("{id:int}")]
-        public ActionResult DeleteStudent(int id)
+        public ActionResult<StudentDTO> DeleteStudent(int id)
         {
             var student = CollegeRepository.Students.Where(n => n.Id == id).FirstOrDefault();
             if (student != null)
             {
                 CollegeRepository.Students.Remove(student);
-                return Ok();
+                return Ok(student);
             }
             return NotFound();
         }
